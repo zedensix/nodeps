@@ -59,3 +59,7 @@ Pull requests run code quality (every prek hook) and a Docker build; pushes to `
 ## Credits
 
 Icons are [Lucide](https://lucide.dev), ISC license, downloaded by `mise run icons`. The license ships next to them in `icons/LICENSE`.
+
+## License
+
+[MIT](LICENSE)
