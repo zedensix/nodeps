@@ -108,12 +108,14 @@ await Bun.write(join(output, "assets/SHA256SUMS"), checksums.join("\n") + "\n");
 
 const readme = await Bun.file(join(root, "README.md")).text();
 const notice = await thirdPartyNotice();
+const license = await Bun.file(join(root, "LICENSE")).text();
 
 for (const target of targets) {
   const directory = join(output, "npm", `nodeps-${target.npm}`);
   const executable = `nodeps${target.os === "win32" ? ".exe" : ""}`;
   await Bun.write(join(directory, "bin", executable), Bun.file(await binaryOf(target)));
   await chmod(join(directory, "bin", executable), 0o755);
+  await Bun.write(join(directory, "LICENSE"), license);
   await Bun.write(join(directory, "THIRD_PARTY_NOTICES"), notice);
   await Bun.write(
     join(directory, "package.json"),
@@ -122,11 +124,12 @@ for (const target of targets) {
         name: `@zedensix/nodeps-${target.npm}`,
         version,
         description: `${description} Binary for ${target.npm}.`,
+        license: "MIT",
         repository: { type: "git", url: `git+${repository}.git` },
         os: [target.os],
         cpu: [target.cpu],
         ...(target.libc ? { libc: [target.libc] } : {}),
-        files: ["bin", "THIRD_PARTY_NOTICES"],
+        files: ["bin", "LICENSE", "THIRD_PARTY_NOTICES"],
       },
       null,
       2,
@@ -156,6 +159,7 @@ const mainDirectory = join(output, "npm", "nodeps");
 await Bun.write(join(mainDirectory, "bin/nodeps.js"), launcher);
 await chmod(join(mainDirectory, "bin/nodeps.js"), 0o755);
 await Bun.write(join(mainDirectory, "README.md"), readme);
+await Bun.write(join(mainDirectory, "LICENSE"), license);
 await Bun.write(join(mainDirectory, "THIRD_PARTY_NOTICES"), notice);
 await Bun.write(
   join(mainDirectory, "package.json"),
@@ -164,10 +168,11 @@ await Bun.write(
       name: "@zedensix/nodeps",
       version,
       description,
+      license: "MIT",
       repository: { type: "git", url: `git+${repository}.git` },
       homepage: repository,
       bin: { nodeps: "bin/nodeps.js" },
-      files: ["bin", "README.md", "THIRD_PARTY_NOTICES"],
+      files: ["bin", "README.md", "LICENSE", "THIRD_PARTY_NOTICES"],
       optionalDependencies: Object.fromEntries(targets.map((target) => [`@zedensix/nodeps-${target.npm}`, version])),
     },
     null,
@@ -200,6 +205,7 @@ for (const target of targets) {
       "Name: zedensix-nodeps",
       `Version: ${pythonVersion}`,
       `Summary: ${description}`,
+      "License: MIT",
       `Project-URL: Source, ${repository}`,
       "Requires-Python: >=3.8",
       "Description-Content-Type: text/markdown",
@@ -213,6 +219,7 @@ for (const target of targets) {
       ...target.wheel.map((tag) => `Tag: py3-none-${tag}`),
       "",
     ].join("\n"),
+    [`${distInfo}/licenses/LICENSE`]: license,
     [`${distInfo}/licenses/THIRD_PARTY_NOTICES`]: notice,
   };
   const record: string[] = [];
