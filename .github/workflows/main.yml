@@ -42,7 +42,8 @@ jobs:
         with:
           prerelease: beta
           release-pr: true
-          prepare: mise run release ${version}
+          # releaser runs this again for the release PR; rebuilding would swap the beta for the stable version.
+          prepare: "[ -d build/release ] || mise run release ${version}"
           artifacts: build/release/assets/*
       - if: steps.release.outputs.released == 'true'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -113,7 +114,7 @@ jobs:
       contents: read
     steps:
       # Fails the run when a channel the install docs advertise lacks the release. Registries lag and their CDNs
-      # cache 404s, so each check retries for 5 minutes with a query string that bypasses the cache.
+      # cache 404s, so the checks retry for 5 minutes in total, with a query string that bypasses the cache.
       - name: Check every install channel has the release
         env:
           VERSION: ${{ needs.release.outputs.version }}
@@ -122,14 +123,16 @@ jobs:
         run: |
           python_version=$(echo "$VERSION" | sed -E 's/-alpha\./a/; s/-beta\./b/; s/-rc\./rc/; s/-[0-9A-Za-z-]+\.([0-9]+)$/.dev\1/')
           missing=0
+          deadline=$((SECONDS + 300))
           check() {
             name=$1
             shift
-            for attempt in 1 2 3 4 5 6 7 8 9 10; do
-              if "${@//ATTEMPT/$attempt-$RANDOM}" > /dev/null 2>&1; then
+            while true; do
+              if "${@//ATTEMPT/$SECONDS-$RANDOM}" > /dev/null 2>&1; then
                 echo "ok: $name"
                 return
               fi
+              [ "$SECONDS" -lt "$deadline" ] || break
               sleep 30
             done
             echo "::error::$name does not have $VERSION"
