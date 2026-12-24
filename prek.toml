@@ -1,6 +1,6 @@
 #:schema https://www.schemastore.org/prek.json
 default_install_hook_types = ["pre-commit", "commit-msg", "pre-push"]
-exclude = "^icons/"
+exclude = "^(icons/|CHANGELOG\\.md$)"
 
 [[repos]]
 repo = "builtin"
